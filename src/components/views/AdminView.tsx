@@ -98,6 +98,7 @@ export function AdminView({
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [serverUnavailable, setServerUnavailable] = useState(false);
   const [passcodeInput, setPasscodeInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
@@ -155,14 +156,17 @@ export function AdminView({
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch('/api/admin/auth/status', { headers });
       if (res.ok) {
+        setServerUnavailable(false);
         const data = (await res.json()) as AuthStatus;
         setAuthStatus(data);
         if (!data.authenticated && token) {
           setAdminToken(null);
         }
+      } else if (res.status === 404) {
+        setServerUnavailable(true);
       }
     } catch {
-      // ignore
+      setServerUnavailable(true);
     } finally {
       setAuthLoading(false);
     }
@@ -908,6 +912,36 @@ export function AdminView({
       <div className="flex items-center justify-center py-20 text-sm text-slate-500">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         관리자 인증 상태 확인 중...
+      </div>
+    );
+  }
+
+  if (serverUnavailable) {
+    return (
+      <div className="mx-auto max-w-md py-12">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-3 dark:border-slate-800 dark:bg-[#111A2E]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0F1D36] text-white dark:bg-blue-600">
+              <Lock className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-slate-900 dark:text-white">
+                관리자 기능 안내
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                현재 주소는 정적 배포(GitHub Pages) 환경입니다.
+              </p>
+            </div>
+          </div>
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            관리자 인증, PDF 공고 추출, 실시간 동기화, 서버 백업은 백엔드 서버가 포함된{' '}
+            <strong className="font-semibold text-slate-900 dark:text-white">AI Studio 작업 공간</strong>
+            에서 이용해 주세요.
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            기관·연봉 조회, 비교, 자격증 ROI, 캘린더, 마이페이지 백업·복원은 지금 화면에서도 모두 정상 동작합니다.
+          </p>
+        </div>
       </div>
     );
   }

@@ -214,12 +214,16 @@ export function AiConsultantView({
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
+        const errorMessage =
+          response.status === 404
+            ? '정적 배포(GitHub Pages) 환경에서는 AI 컨설팅 서버가 없어 동작하지 않습니다. AI Studio 작업 공간에서 이용해 주세요. (아래 데이터베이스 매칭 결과는 정상 확인할 수 있습니다.)'
+            : data?.error || 'AI 분석 서버 응답에 실패했습니다.';
         setMessages((prev) =>
           prev.map((m) =>
             m.id === msgId
-              ? { ...m, loading: false, error: data?.error || 'AI 분석 서버 응답에 실패했습니다.' }
+              ? { ...m, loading: false, error: errorMessage }
               : m
           )
         );
