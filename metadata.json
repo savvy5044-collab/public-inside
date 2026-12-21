@@ -1,0 +1,6 @@
+{
+  "name": "공기업 인사이드 (PUBLIC INSIDE)",
+  "description": "공공기관 연봉, 복지, 채용 이력, 자격증 효율 분석 및 AI 취업 컨설팅을 제공하는 데이터 기반 취업 분석 플랫폼",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
