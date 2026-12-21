@@ -159,6 +159,9 @@ export async function fetchLiveSyncPosting(params: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
+  if (res.status === 404) {
+    throw new Error('정적 배포(GitHub Pages) 환경에서는 실시간 공고 검색을 지원하지 않습니다. AI Studio 작업 공간에서 이용해 주세요.');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(typeof data.error === 'string' ? data.error : `요청 실패 (HTTP ${res.status})`);
