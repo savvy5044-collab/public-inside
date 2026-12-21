@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Trash2, Plus, CheckSquare, Square, Download, Bell } from 'lucide-react';
+import { Trash2, Plus, CheckSquare, Square, Download, Upload, Bell } from 'lucide-react';
 import type {
   PublicInsideDataset,
   InstitutionSummaryView,
@@ -56,6 +56,7 @@ export function MyPageView({
   onClearAllUserData,
 }: MyPageViewProps) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const [importNotice, setImportNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [syncingBookmarks, setSyncingBookmarks] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
@@ -677,6 +678,70 @@ export function MyPageView({
               <span>내 데이터 JSON 내보내기</span>
             </button>
 
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              <Upload className="h-3.5 w-3.5" />
+              <span>내 데이터 JSON 가져오기</span>
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    try {
+                      const parsed = JSON.parse(String(reader.result ?? '')) as Partial<UserState>;
+                      if (
+                        !parsed ||
+                        typeof parsed !== 'object' ||
+                        !parsed.profile ||
+                        typeof parsed.profile !== 'object' ||
+                        !parsed.qualifications ||
+                        typeof parsed.qualifications !== 'object' ||
+                        !Array.isArray(parsed.bookmarks) ||
+                        !Array.isArray(parsed.applications) ||
+                        !Array.isArray(parsed.checklist) ||
+                        !Array.isArray(parsed.certGoals) ||
+                        !Array.isArray(parsed.searchHistory) ||
+                        !Array.isArray(parsed.compareIds)
+                      ) {
+                        setImportNotice({
+                          type: 'error',
+                          text: '오류: 마이페이지에서 내보낸 올바른 JSON 백업 파일이 아닙니다.',
+                        });
+                        return;
+                      }
+                      const normalized: UserState = {
+                        profile: parsed.profile,
+                        qualifications: parsed.qualifications,
+                        bookmarks: parsed.bookmarks,
+                        applications: parsed.applications,
+                        checklist: parsed.checklist,
+                        certGoals: parsed.certGoals,
+                        searchHistory: parsed.searchHistory,
+                        compareIds: parsed.compareIds.slice(0, 4),
+                        notifications: parsed.notifications ?? { ...DEFAULT_NOTIFICATIONS },
+                      };
+                      onUpdateUserState(() => normalized);
+                      setConfirmClear(false);
+                      setImportNotice({
+                        type: 'success',
+                        text: `복원 완료: 관심 ${normalized.bookmarks.length}건 · 지원 ${normalized.applications.length}건 · 체크리스트 ${normalized.checklist.length}건`,
+                      });
+                    } catch {
+                      setImportNotice({
+                        type: 'error',
+                        text: 'JSON 파일 형식을 해석하지 못했습니다.',
+                      });
+                    }
+                  };
+                  reader.readAsText(file, 'utf-8');
+                  e.target.value = '';
+                }}
+              />
+            </label>
+
             {!confirmClear ? (
               <button
                 type="button"
@@ -709,6 +774,17 @@ export function MyPageView({
               </div>
             )}
           </div>
+          {importNotice && (
+            <p
+              className={`text-xs ${
+                importNotice.type === 'success'
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {importNotice.text}
+            </p>
+          )}
         </section>
       </div>
     </div>
